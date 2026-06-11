@@ -1,0 +1,30 @@
+# AI Generated Start
+template_id: dragonnet_v1
+label: DragonNet（因果 / uplift 参考实现）
+paradigms: [causal]
+task_types: [binary_classification, regression]
+phase: P1
+
+capabilities:
+  outputs: [pi, mu0, mu1]
+  note: |
+    内置双 outcome 头 mu0/mu1 + 倾向得分 pi。
+    不是「每个 treatment 一个 ModelSpec heads 键」。
+    多 treatment 值请用 T-Learner 或在 coding_brief 中说明自定义 head。
+
+editable:
+  model_py: full
+  train_py:
+    functions:
+      - _batch_xy
+      - _unwrap_logits
+      - _uplift_score_from_out
+      - _collect_eval
+    frozen:
+      - main
+
+anti_patterns:
+  - 在 ModelSpec.heads 写 treatment id（registry 不支持）
+  - discriminative + contract BCE 训练 DragonNet 却不提供 treatment 列
+  - Qini 评估时 y_true 只有 outcome 一维
+# AI Generated End

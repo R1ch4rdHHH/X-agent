@@ -1,0 +1,16 @@
+editable:
+  model_py: full
+  train_py:
+    frozen:
+    - main
+    functions:
+    - _unwrap_logits
+    - _collect_eval
+label: Wide & Deep
+paradigms:
+- discriminative
+phase: P1
+task_types:
+- binary_classification
+- regression
+template_id: wide_deep_v1

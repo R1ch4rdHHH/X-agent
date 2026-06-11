@@ -1,0 +1,26 @@
+# AI Generated Start
+api_version: model_config/v1
+template_id: dragonnet_v1
+channel: auto
+use_starter: config_only
+
+input:
+  dim: 8
+  out_dim: 1
+
+training:
+  loss_ref: dragonnet_factual
+  learning_rate: 0.001
+  epochs: 5
+
+causal:
+  treatment_column: treatment
+  outcome_column: outcome
+  estimand: cate
+  treatment_values: [0, 1]
+
+evaluation:
+  primary_metric: custom_cost
+  uplift_score: mu1_minus_mu0
+  y_true_layout: [outcome, treatment]
+# AI Generated End

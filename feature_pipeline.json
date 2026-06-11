@@ -1,0 +1,23 @@
+{
+  "feature_names": [
+    "sepal_length",
+    "sepal_width"
+  ],
+  "categorical": {},
+  "binning": {},
+  "interaction_pairs": [],
+  "scale_method": "standard",
+  "scaler_mean": [
+    5.809166657924652,
+    3.0616666714350385
+  ],
+  "scaler_scale": [
+    0.8203653324556511,
+    0.4472477555097565
+  ],
+  "max_output_dim": 512,
+  "column_order": [
+    "sepal_length",
+    "sepal_width"
+  ]
+}

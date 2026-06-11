@@ -1,0 +1,20 @@
+# AI Generated Start — Jinja template
+import torch
+import torch.nn as nn
+
+class GeneratedModel(nn.Module):
+    def __init__(self):
+        super().__init__()
+{% for node in nodes %}
+        self.{{ node.id }} = {{ node.torch_expr }}
+{% endfor %}
+        self._cache = {}
+
+    def forward(self, x):
+        self._cache = {"__input__": x}
+{% for step in forward_steps %}
+        {{ step }}
+{% endfor %}
+        return self._cache["{{ output_id }}"]
+
+# AI Generated End

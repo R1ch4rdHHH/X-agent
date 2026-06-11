@@ -1,0 +1,20 @@
+capabilities:
+  note: TARNet 因果模板；uplift 评估见 evaluation.uplift_score，非 ModelSpec heads 键。
+editable:
+  model_py: full
+  train_py:
+    frozen:
+    - main
+    functions:
+    - _batch_xy
+    - _unwrap_logits
+    - _uplift_score_from_out
+    - _collect_eval
+label: TARNet
+paradigms:
+- causal
+phase: P1
+task_types:
+- binary_classification
+- regression
+template_id: tarnet_v1

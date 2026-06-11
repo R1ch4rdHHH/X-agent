@@ -1,0 +1,16 @@
+editable:
+  model_py: full
+  train_py:
+    frozen:
+    - main
+    functions:
+    - _unwrap_logits
+    - _collect_eval
+label: Tabular ResNet
+paradigms:
+- discriminative
+phase: P1
+task_types:
+- binary_classification
+- regression
+template_id: tab_resnet_v1

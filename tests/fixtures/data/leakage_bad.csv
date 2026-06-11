@@ -1,0 +1,6 @@
+customer_id,churn,future_churn_score,age
+1,0,0.1,25
+2,1,0.9,30
+3,0,0.05,45
+4,1,0.88,22
+5,0,0.12,55

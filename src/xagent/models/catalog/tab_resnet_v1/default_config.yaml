@@ -1,0 +1,10 @@
+api_version: model_config/v1
+template_id: tab_resnet_v1
+channel: auto
+use_starter: config_only
+input:
+  dim: 8
+  out_dim: 1
+training:
+  learning_rate: 0.001
+  epochs: 5

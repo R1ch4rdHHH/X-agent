@@ -1,0 +1,148 @@
+# 复制为 config.yaml：cp config.yaml.example config.yaml
+# 密钥只放在 .env，此处用 env/ 引用环境变量名
+
+development:
+  conda_env_name: gpt1
+
+embedding:
+  provider: transformers
+  model: sentence-transformers/all-MiniLM-L6-v2
+  dimension: 384
+
+faiss:
+  index_type: IndexFlatIP
+  persist: true
+
+llm:
+  provider: openai_compatible
+  api_key: env/LLM_API_KEY
+  base_url: env/BASE_URL
+  model: env/BASE_MODEL
+  temperature: 0.2
+  max_tokens: 4096
+  timeout_sec: 120
+
+storage:
+  data_lake_path: ./data_lake
+  model_registry_path: ./model_registry
+  optuna_study_dir: ./data_lake/optuna_studies
+  # 仅保留 primary_score 最高的 N 条实验的 model.pt / model.pkl；代码与结构始终保留在 artifacts/<eid>/code_snapshot/
+  keep_model_weights_top_n: 5
+
+execution:
+  use_mock_executor: false
+  sandbox_type: conda
+  conda_env_name: gpt1
+  sandbox_spec_path: ./environments/xagent-sandbox/environment.yml
+  forbid_external_mounts: true
+  pip_freeze_on_success: true
+  gpu_count: 1
+  gpu_util_threshold: 0.10
+  max_task_timeout_seconds: 3600
+  ml_allow_cpu_while_gpu_busy: true
+  ml_runners_dir: ./src/runners
+
+# LLM coding（xagent.shared.llm_coding）：编译失败后有界修复 model.py
+code_repair:
+  enabled: true
+  enabled_on_baseline: true
+  enabled_on_search: true
+  max_llm_repairs: 3
+  max_stage_retries: 1
+  editable_files:
+    - model.py
+    - train.py
+  train_smoke_enabled: true
+  train_smoke_timeout_sec: 45
+
+# Model Zoo v2：catalog 参考库 + 编码通道
+model_zoo:
+  enabled: true
+  prefer_over_dsl: true
+  catalog_v2_enabled: true
+  legacy_spec_fallback: true
+  catalog_min_templates:
+    - dragonnet_v1
+    - mlp_classifier_v1
+
+model_coding:
+  synth_on_materialize: true
+  qini_sanity_enabled: true
+  deviation:
+    on_exceed: reject
+    require_rationale: true
+  baseline:
+    allow_code_channel: true
+    channel_default: fast
+    deviation:
+      max_lines_model_py: 60
+      max_lines_train_hooks: 40
+      max_level: patch
+  search:
+    allow_code_channel: true
+    channel_default: auto
+    deviation:
+      max_lines_model_py: 120
+      max_lines_train_hooks: 80
+      max_level: partial_train
+
+search:
+  budget_total: 50
+  stagnation_rounds: 10
+  insight_every_n_experiments: 5
+  reflect_after_each_round: true
+  # 每轮内层搜索结束后暂停，允许 Review 对话调整方案后再继续（自动/手动搜索均生效）
+  review_after_each_round: true
+  reflect_on_failure: true
+  insight_dedup_similarity: 0.92
+  external_hints_path: ./data_lake/external_hints.json
+
+workflow:
+  poll_interval_sec: 5
+  max_concurrent_projects: 1
+  task_review_after_baseline: true
+
+# AI Generated Start
+# 生产级后台任务队列：Web 只提交任务，Celery Worker 执行 Agent Loop。
+# 开发环境如未启动 Redis，可通过 fallback_inprocess 回退到旧的进程内线程执行。
+queue:
+  backend: celery
+  broker_url: redis://localhost:6379/0
+  result_backend: redis://localhost:6379/1
+  task_soft_time_limit_sec: 7200
+  task_time_limit_sec: 7500
+  # 生产建议 false，避免 Agent Loop 与 Web API 抢 CPU/事件循环；本地无 Worker 可改 true
+  fallback_inprocess: false
+
+# AI Generated End
+
+# 服务器端数据源：在工作区「服务器数据源」下拉选择，无需本地上传
+# type: file — 服务器上的 CSV/Excel 路径；type: database — 从库拉取（需 pip install 'xagent[db]'）
+datasources:
+  churn_sample:
+    type: file
+    label: Churn 样例（仓库内）
+    path: ./tests/fixtures/data/churn_small.csv
+  iris:
+    type: file
+    label: Iris 鸢尾花（多分类测试）
+    path: ./tests/fixtures/data/iris.csv
+  # example_db:
+  #   type: database
+  #   label: 业务库
+  #   dialect: mysql
+  #   host: 127.0.0.1
+  #   port: 3306
+  #   database: analytics
+  #   user: env/DB_USER
+  #   password: env/DB_PASSWORD
+  #   default_table: churn_features
+
+web:
+  host: 0.0.0.0
+  port: 8080
+  # AI Generated Start — UI 性能
+  snapshot_poll_activity_tail: 80
+  experiment_cache_ttl_sec: 3
+  queue_health_cache_sec: 30
+  # AI Generated End

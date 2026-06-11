@@ -1,0 +1,128 @@
+# 由 config.yaml.example 合并生成；密钥在 .env
+# 本地无 Celery Worker 时可将 queue.fallback_inprocess 改为 true
+
+development:
+  conda_env_name: gpt1
+
+embedding:
+  provider: transformers
+  model: sentence-transformers/all-MiniLM-L6-v2
+  dimension: 384
+
+faiss:
+  index_type: IndexFlatIP
+  persist: true
+
+llm:
+  provider: openai_compatible
+  api_key: env/LLM_API_KEY
+  base_url: env/BASE_URL
+  model: env/BASE_MODEL
+  temperature: 0.2
+  max_tokens: 4096
+  timeout_sec: 120
+
+storage:
+  data_lake_path: ./data_lake
+  model_registry_path: ./model_registry
+  optuna_study_dir: ./data_lake/optuna_studies
+  keep_model_weights_top_n: 5
+
+execution:
+  use_mock_executor: false
+  sandbox_type: conda
+  conda_env_name: gpt1
+  sandbox_spec_path: ./environments/xagent-sandbox/environment.yml
+  forbid_external_mounts: true
+  pip_freeze_on_success: true
+  gpu_count: 1
+  gpu_util_threshold: 0.10
+  max_task_timeout_seconds: 3600
+  ml_allow_cpu_while_gpu_busy: true
+  ml_runners_dir: ./src/runners
+
+code_repair:
+  enabled: true
+  enabled_on_baseline: true
+  enabled_on_search: true
+  max_llm_repairs: 3
+  max_stage_retries: 1
+  editable_files:
+    - model.py
+    - train.py
+  train_smoke_enabled: true
+  train_smoke_timeout_sec: 45
+
+model_zoo:
+  enabled: true
+  prefer_over_dsl: true
+  catalog_v2_enabled: true
+  legacy_spec_fallback: true
+  catalog_min_templates:
+    - dragonnet_v1
+    - mlp_classifier_v1
+
+model_coding:
+  synth_on_materialize: true
+  qini_sanity_enabled: true
+  deviation:
+    on_exceed: reject
+    require_rationale: true
+  baseline:
+    allow_code_channel: true
+    channel_default: fast
+    deviation:
+      max_lines_model_py: 60
+      max_lines_train_hooks: 40
+      max_level: patch
+  search:
+    allow_code_channel: true
+    channel_default: auto
+    deviation:
+      max_lines_model_py: 120
+      max_lines_train_hooks: 80
+      max_level: partial_train
+
+search:
+  budget_total: 50
+  stagnation_rounds: 10
+  insight_every_n_experiments: 5
+  reflect_after_each_round: true
+  review_after_each_round: true
+  reflect_on_failure: true
+  insight_dedup_similarity: 0.92
+  external_hints_path: ./data_lake/external_hints.json
+
+workflow:
+  poll_interval_sec: 5
+  max_concurrent_projects: 1
+  task_review_after_baseline: true
+
+# AI Generated Start
+queue:
+  backend: celery
+  broker_url: redis://localhost:6379/0
+  result_backend: redis://localhost:6379/1
+  task_soft_time_limit_sec: 7200
+  task_time_limit_sec: 7500
+  fallback_inprocess: false
+# AI Generated End
+
+datasources:
+  churn_sample:
+    type: file
+    label: Churn 样例（仓库内）
+    path: ./tests/fixtures/data/churn_small.csv
+  iris:
+    type: file
+    label: Iris 鸢尾花（多分类测试）
+    path: ./tests/fixtures/data/iris.csv
+
+# AI Generated Start
+web:
+  host: 0.0.0.0
+  port: 8080
+  snapshot_poll_activity_tail: 80
+  experiment_cache_ttl_sec: 3
+  queue_health_cache_sec: 30
+# AI Generated End

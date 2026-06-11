@@ -1,0 +1,7 @@
+alias_of: dragonnet_v1
+label: pt_shards_mmoe_v1 (alias)
+paradigms:
+- causal
+task_types:
+- binary_classification
+template_id: pt_shards_mmoe_v1

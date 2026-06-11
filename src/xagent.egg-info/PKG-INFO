@@ -1,0 +1,136 @@
+Metadata-Version: 2.4
+Name: xagent
+Version: 0.1.0
+Summary: Algorithm modeling agent system
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: pandas>=2.0
+Requires-Dist: pyarrow>=14.0
+Requires-Dist: pydantic>=2.0
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: python-dotenv>=1.0
+Requires-Dist: openai>=1.0
+Requires-Dist: fastapi>=0.109
+Requires-Dist: python-multipart>=0.0.6
+Requires-Dist: uvicorn>=0.27
+Requires-Dist: structlog>=24.0
+Requires-Dist: optuna>=3.5
+Requires-Dist: faiss-cpu>=1.7
+Requires-Dist: transformers>=4.36
+Requires-Dist: jinja2>=3.1
+Requires-Dist: openpyxl>=3.1
+Requires-Dist: sqlalchemy>=2.0
+Requires-Dist: tqdm>=4.66
+Requires-Dist: celery>=5.3
+Requires-Dist: redis>=5.0
+Provides-Extra: db
+Requires-Dist: pymysql>=1.1; extra == "db"
+Requires-Dist: psycopg2-binary>=2.9; extra == "db"
+Provides-Extra: dev
+Requires-Dist: pytest>=7.4; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.23; extra == "dev"
+
+# X-Agent：算法建模智能体系统
+
+> **当前阶段：组 A–E MVP + D4 最小 SPA**（`http://localhost:8080`）  
+> 规格见 `docs/`；包目录完成后将按功能重命名，见 `docs/development/PACKAGE_LAYOUT.md`。
+
+## 项目目标
+
+构建全流程自动化的算法建模智能体：用户用自然语言描述业务目标并上传数据，系统自动完成问题定义、架构搜索、训练调参、评估到上线的完整链路。内嵌 AutoML/NAS 风格的自动搜索闭环，并具备自我反思与任务定义验证能力。
+
+## 核心设计原则
+
+| 原则 | 说明 |
+|------|------|
+| 双层循环 | 内层：建模搜索环（M3→M4→M7→M8→M10→M5a→M6）；外层：任务验证环（M5b→M1c） |
+| 图 DSL 优先 | 借鉴 [NADER](https://github.com/yang-ze-kang/NADER/tree/master)，用 YAML 描述架构，降低 LLM 语法错误 |
+| 三通道搜索 | 贝叶斯（Optuna）+ LLM 语义推理 + 规则仲裁，非纯反思驱动 |
+| 业务指标推导 | 从业务语言自动推导建模指标与代价函数，用户不手填技术指标 |
+| 单机单卡 | 任务队列 + Conda/Docker 沙箱串行 GPU；元数据 Parquet，无外部 DB |
+| 环境独立 | 不依赖仓库外项目；沙箱与交付物均在 X-agent 内版本化管理（ADR-012） |
+| 可复现交付 | 每次实验及 loop 终点 `model_bundle/` 必含 **requirements.txt**（pip pin） |
+| 文件系统为中心 | `data_lake/` 分区 Parquet + 项目目录 YAML |
+
+## 文档导航
+
+| 文档 | 内容 |
+|------|------|
+| [docs/PLAN.md](docs/PLAN.md) | 总体规划、里程碑、依赖关系 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层架构、双层循环、模块矩阵 |
+| [docs/AGENT_SEARCH_LOOP.md](docs/AGENT_SEARCH_LOOP.md) | 内层 Agent Loop（Proposer→Modifier→Reflector）、Search Round |
+| [docs/DATA_FLOW.md](docs/DATA_FLOW.md) | 端到端数据流与状态触发点 |
+| [docs/INTERFACE_CONTRACTS.md](docs/INTERFACE_CONTRACTS.md) | 模块间 API 与核心数据结构 |
+| [docs/CONFIG_AND_BOOTSTRAP.md](docs/CONFIG_AND_BOOTSTRAP.md) | 全局配置与启动顺序 |
+| [docs/modules/](docs/modules/) | M1～M12 分模块实现规格 |
+| [docs/development/](docs/development/) | 分组开发、测试、风险与决策记录 |
+| [docs/schemas/](docs/schemas/) | Task Spec、DSL、Parquet、Model Bundle |
+
+## 模块一览（M1～M12）
+
+```
+交互层     M1  任务定义（M1a 对话 / M1b 探针 / M1c 推理）+ Web UI
+智能体层   M2  元分析 | M3 图架构 | M4 代码生成 | M5a/b 反思 | M6 搜索控制
+执行层     M7  派发 | M8 沙箱训练 | M9 模型仓库
+基础设施   M10 元数据湖 | M11 工作流 | M12 监控安全
+```
+
+## 开发分组（并行建议）
+
+- **组 A**：M1 + M10（基础数据流）
+- **组 B**：M2 / M3 / M4 / M5a / M6（核心搜索）
+- **组 C**：M7 / M8 / M9（执行与部署）
+- **组 D**：M11 / M12 / 前端（横切与 UI）
+- **组 E**：M5b + M11 扩展（外层循环）
+
+详见 [docs/development/PHASES_AND_GROUPS.md](docs/development/PHASES_AND_GROUPS.md)。
+
+## 目录（实现）
+
+```
+X-agent/
+├── src/xagent/              # Python 包（含 web/static SPA）
+├── docs/
+├── data_lake/               # 运行时（gitignore）
+├── model_registry/
+└── tests/
+```
+
+## Web UI（D4 最小 SPA）
+
+```bash
+conda activate gpt1
+cd X-agent
+pip install -e .
+cp config.yaml.example config.yaml   # 可选
+cp .env.example .env                 # 生成 Task Spec / 质疑需 LLM
+
+python -m xagent
+# 浏览器打开 http://127.0.0.1:8080
+```
+
+- **工作区**：仅「创建新实验」（每次独立 `proj_*` 会话，自动生 Task Spec）
+- **实验库**：进行中 / 已完成列表 → 点进详情看进展、会话日志、训练结果与单次运行日志
+
+API 文档：`http://127.0.0.1:8080/docs`
+
+## 环境与 LLM 配置
+
+- 推荐复用本机 **`gpt1`**（`torch 2.5.1+cu121`），`pip install -e .`
+- 复制 `.env.example` → `.env`，填写 `LLM_API_KEY`、`BASE_URL`、`BASE_MODEL`
+- 规格见 [docs/CONFIG_AND_BOOTSTRAP.md](docs/CONFIG_AND_BOOTSTRAP.md)
+
+## Agent 开发约定
+
+在 Cursor 中编辑 `X-agent/**` 时，会自动加载工作区规则  
+[`.cursor/rules/xagent-development.mdc`](../.cursor/rules/xagent-development.mdc)（环境 gpt1、分组顺序、ADR、检查点）。
+
+## 验证
+
+```bash
+pytest tests/unit -q -m "not slow"
+```
+
+---
+
+*MVP：A–E + D4 SPA | 静态资源：`src/xagent/web/static/`*

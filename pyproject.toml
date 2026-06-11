@@ -1,0 +1,45 @@
+[project]
+name = "xagent"
+version = "0.1.0"
+description = "Algorithm modeling agent system"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+    "openai>=1.0",
+    "fastapi>=0.109",
+    "python-multipart>=0.0.6",
+    "uvicorn>=0.27",
+    "structlog>=24.0",
+    "optuna>=3.5",
+    "faiss-cpu>=1.7",
+    "transformers>=4.36",
+    "jinja2>=3.1",
+    "openpyxl>=3.1",
+    "sqlalchemy>=2.0",
+    "tqdm>=4.66",
+    # AI Generated Start
+    "celery>=5.3",
+    "redis>=5.0",
+    # AI Generated End
+]
+
+[project.optional-dependencies]
+db = ["pymysql>=1.1", "psycopg2-binary>=2.9"]
+dev = ["pytest>=7.4", "pytest-asyncio>=0.23"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["slow: real M8 training (GPU/CPU, seconds)"]

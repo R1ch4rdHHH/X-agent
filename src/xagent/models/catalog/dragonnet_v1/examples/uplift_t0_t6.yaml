@@ -1,0 +1,14 @@
+# AI Generated Start
+# 多 treatment 场景请用 T-Learner 或编码通道自定义 model.py
+# DragonNet starter 使用 mu0/mu1，不是 ModelSpec heads 键
+causal:
+  treatment_column: treatment
+  outcome_column: outcome
+  treatment_values: [0, 6]
+evaluation:
+  uplift_score: mu1_minus_mu0
+  y_true_layout: [outcome, treatment]
+coding_brief: |
+  评估 Qini 仅 t in {0,6}；数据 batch 需含 treatment。
+  勿写 hyperparams.heads 或 ModelSpec heads 字典。
+# AI Generated End

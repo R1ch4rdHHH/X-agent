@@ -1,0 +1,38 @@
+---
+description: 修改工作流/任务/UI 状态相关代码后，必须复核整条状态机
+globs:
+  - src/xagent/m11_workflow/**
+  - src/xagent/web/**
+  - src/xagent/web/static/js/**
+  - src/xagent/m6_loop/**
+  - src/xagent/m7_dispatch/**
+  - src/xagent/web/baseline_jobs.py
+alwaysApply: false
+---
+
+# 状态机联动审查（必做）
+
+修改任何与**工作流、pending_task、基线、训练、前端按钮锁定**相关的代码后，不要只验证「改动的函数」，必须沿状态机走一遍：
+
+## 必查链路
+
+1. **M11 工作流** `ProjectState`：`INIT → TASK_DEFINE → BASELINING → TASK_REVIEW/SEARCHING → …`
+2. **进入 BASELINING**：`ensure_manifest_for_project` + `ensure_baseline_run` 是否都会被调用（不能只写 manifest）
+3. **pending_task**（`ui_state.json`）：何时 `set` / `clear`；`finish_pending_task` 在 `active=0` 时是否误保留
+4. **baseline_jobs**：worker 结束是否 `clear_pending_task`；真实训练是否 `wait` 终态后再 `advance_workflow`
+5. **API** `POST /advance`：是否在「无训练、无 worker」时仍 `set_pending` 导致 409 / 前端锁死
+6. **前端** `RunController` + `History.isLocked`：服务端已无 pending 时，本地 `polling/submitting` 是否释放
+
+## 典型故障模式（回归用例）
+
+| 现象 | 常见根因 |
+|------|----------|
+| 基线清单「待运行」+ 按钮「任务进行中」 | 只进了 baselining 未 `ensure_baseline_run`，却写了 pending |
+| 训练已完成仍不能点「推进一步」 | pending 未 clear 或 workflow 未从 baselining 推进 |
+| 第二次点击 409 | 陈旧 pending + `is_task_locked` |
+
+## 建议自测
+
+- 新建会话 → 推进一步进入基线 → 应出现训练 run、日志滚动、按钮可继续
+- 刷新页面后 pending 与按钮状态一致
+- `pytest tests/unit/test_pending_task_reconcile.py` 及相关 workflow 测试

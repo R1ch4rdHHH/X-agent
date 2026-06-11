@@ -1,0 +1,7 @@
+causal:
+  treatment_values:
+  - 0
+  - 6
+coding_brief: 评估 Qini 仅 t in {0,6}；勿写 ModelSpec heads。
+evaluation:
+  uplift_score: mu1_minus_mu0

@@ -1,0 +1,16 @@
+# AI Generated Start
+template_id: mlp_classifier_v1
+label: MLP 分类器
+paradigms: [discriminative]
+task_types: [binary_classification, multiclass_classification]
+phase: P0
+
+editable:
+  model_py: full
+  train_py:
+    functions:
+      - _unwrap_logits
+      - _collect_eval
+    frozen:
+      - main
+# AI Generated End

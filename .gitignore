@@ -1,0 +1,12 @@
+# Plan-first placeholders; runtime paths
+data_lake/
+model_registry/
+logs/
+*.db
+.optuna/
+__pycache__/
+.pytest_cache/
+.env
+.venv/
+node_modules/
+dist/
